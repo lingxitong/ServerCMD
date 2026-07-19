@@ -23,10 +23,10 @@ echo [3b] Portable zip...
 "%PY%" -c "import shutil; from pathlib import Path; shutil.make_archive(str(Path('release')/'ServerCMD-Portable-0.1.0'), 'zip', 'dist', 'ServerCMD'); print('zip ok')"
 
 echo [4/4] Inno Setup installer (optional)...
-set ISCC=
-if exist "%LocalAppData%\Programs\Inno Setup 6\ISCC.exe" set ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe
-if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe
-if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe
+set "ISCC="
+if exist "%LocalAppData%\Programs\Inno Setup 6\ISCC.exe" set "ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe"
+if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 
 if defined ISCC (
   "%ISCC%" "installer\ServerCMD.iss"
@@ -34,8 +34,8 @@ if defined ISCC (
 ) else (
   echo Inno Setup not found. Trying winget install...
   winget install --id JRSoftware.InnoSetup -e --accept-package-agreements --accept-source-agreements
-  if exist "%LocalAppData%\Programs\Inno Setup 6\ISCC.exe" set ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe
-  if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe
+  if exist "%LocalAppData%\Programs\Inno Setup 6\ISCC.exe" set "ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe"
+  if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
   if defined ISCC (
     "%ISCC%" "installer\ServerCMD.iss"
   ) else (

@@ -124,8 +124,22 @@ class TitleBar(QWidget):
     def _start_move(self, global_pos: QPoint | None = None) -> None:
         """开始拖动窗口：优先用 Win32 原生拖，失败再退回手动 move。"""
         win = self.window()
-        if win is None or win.isMaximized():
+        if win is None:
             return
+        # 最大化时先还原，再按鼠标位置比例落到新几何上，便于拖出还原
+        if win.isMaximized():
+            if global_pos is None:
+                return
+            geo = win.normalGeometry()
+            if geo.width() <= 0 or geo.height() <= 0:
+                win.showNormal()
+                return
+            ratio_x = global_pos.x() / max(1, win.width())
+            win.showNormal()
+            geo = win.frameGeometry()
+            new_x = int(global_pos.x() - geo.width() * ratio_x)
+            new_y = max(0, global_pos.y() - 12)
+            win.move(new_x, new_y)
         if sys.platform == "win32":
             try:
                 hwnd = int(win.winId())
@@ -251,7 +265,18 @@ class RoundedShell(QWidget):
             painter.drawPath(path)
 
 
-_EDGE = 6
+_EDGE = 8
+
+_EDGE_CURSORS = {
+    "l": Qt.CursorShape.SizeHorCursor,
+    "r": Qt.CursorShape.SizeHorCursor,
+    "t": Qt.CursorShape.SizeVerCursor,
+    "b": Qt.CursorShape.SizeVerCursor,
+    "tl": Qt.CursorShape.SizeFDiagCursor,
+    "br": Qt.CursorShape.SizeFDiagCursor,
+    "tr": Qt.CursorShape.SizeBDiagCursor,
+    "bl": Qt.CursorShape.SizeBDiagCursor,
+}
 
 
 class EdgeResizer:
@@ -288,28 +313,23 @@ class EdgeResizer:
 
     def update_cursor(self, pos: QPoint) -> None:
         mode = self.hit_test(pos)
-        cursors = {
-            "l": Qt.CursorShape.SizeHorCursor,
-            "r": Qt.CursorShape.SizeHorCursor,
-            "t": Qt.CursorShape.SizeVerCursor,
-            "b": Qt.CursorShape.SizeVerCursor,
-            "tl": Qt.CursorShape.SizeFDiagCursor,
-            "br": Qt.CursorShape.SizeFDiagCursor,
-            "tr": Qt.CursorShape.SizeBDiagCursor,
-            "bl": Qt.CursorShape.SizeBDiagCursor,
-        }
-        if mode in cursors:
-            self.window.setCursor(cursors[mode])
+        if mode in _EDGE_CURSORS:
+            self.window.setCursor(_EDGE_CURSORS[mode])
         else:
             self.window.unsetCursor()
 
     def begin(self, pos: QPoint) -> bool:
         mode = self.hit_test(pos)
-        if mode is None or self.window.isMaximized():
+        if mode is None:
+            return False
+        return self.begin_mode(mode, pos)
+
+    def begin_mode(self, mode: str, pos_in_window: QPoint) -> bool:
+        if self.window.isMaximized():
             return False
         self._mode = mode
         self._origin_geo = self.window.geometry()
-        self._origin_mouse = self.window.mapToGlobal(pos)
+        self._origin_mouse = self.window.mapToGlobal(pos_in_window)
         return True
 
     def drag(self, global_pos: QPoint) -> None:
@@ -317,7 +337,8 @@ class EdgeResizer:
             return
         delta = global_pos - self._origin_mouse
         geo = QRect(self._origin_geo)
-        min_w, min_h = 880, 520
+        min_w = max(880, self.window.minimumWidth())
+        min_h = max(520, self.window.minimumHeight())
         m = self._mode
         if "l" in m:
             geo.setLeft(min(geo.right() - min_w, self._origin_geo.left() + delta.x()))
@@ -333,3 +354,80 @@ class EdgeResizer:
         self._mode = None
         self._origin_geo = None
         self._origin_mouse = None
+
+    @property
+    def active(self) -> bool:
+        return self._mode is not None
+
+
+class EdgeGripBar(QWidget):
+    """透明边缘抓手：保证缩放箭头可见，且不被子控件抢走鼠标。"""
+
+    def __init__(self, resizer: EdgeResizer, mode: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._resizer = resizer
+        self._mode = mode
+        self.setObjectName("EdgeGrip")
+        self.setMouseTracking(True)
+        self.setCursor(_EDGE_CURSORS[mode])
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setStyleSheet("background: transparent;")
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            win = self._resizer.window
+            pos = win.mapFromGlobal(event.globalPosition().toPoint())
+            if self._resizer.begin_mode(self._mode, pos):
+                self.grabMouse()
+                event.accept()
+                return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if self._resizer.active and event.buttons() & Qt.MouseButton.LeftButton:
+            self._resizer.drag(event.globalPosition().toPoint())
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if self._resizer.active:
+            self._resizer.end()
+            self.releaseMouse()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+
+def install_edge_grips(host: QWidget, resizer: EdgeResizer) -> list[EdgeGripBar]:
+    grips: list[EdgeGripBar] = []
+    for mode in ("l", "r", "t", "b", "tl", "tr", "bl", "br"):
+        g = EdgeGripBar(resizer, mode, host)
+        g.raise_()
+        grips.append(g)
+    return grips
+
+
+def layout_edge_grips(host: QWidget, grips: list[EdgeGripBar], *, enabled: bool) -> None:
+    if not grips:
+        return
+    if not enabled:
+        for g in grips:
+            g.hide()
+        return
+    w, h = host.width(), host.height()
+    e = _EDGE
+    geom = {
+        "l": QRect(0, e, e, max(0, h - 2 * e)),
+        "r": QRect(max(0, w - e), e, e, max(0, h - 2 * e)),
+        "t": QRect(e, 0, max(0, w - 2 * e), e),
+        "b": QRect(e, max(0, h - e), max(0, w - 2 * e), e),
+        "tl": QRect(0, 0, e, e),
+        "tr": QRect(max(0, w - e), 0, e, e),
+        "bl": QRect(0, max(0, h - e), e, e),
+        "br": QRect(max(0, w - e), max(0, h - e), e, e),
+    }
+    for g in grips:
+        g.setGeometry(geom[g._mode])
+        g.show()
+        g.raise_()

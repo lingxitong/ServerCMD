@@ -100,14 +100,22 @@ class SshSession(QObject):
                 self.error_occurred.emit(f"发送失败: {exc}")
 
     def resize(self, cols: int, rows: int) -> None:
-        self._cols = max(20, cols)
-        self._rows = max(5, rows)
+        cols = max(20, cols)
+        rows = max(5, rows)
+        same = cols == self._cols and rows == self._rows
+        self._cols = cols
+        self._rows = rows
         ch = self._channel
-        if ch and not ch.closed:
-            try:
-                ch.resize_pty(width=self._cols, height=self._rows)
-            except Exception:
-                pass
+        if not ch or ch.closed:
+            return
+        # 尺寸未变则跳过，避免拖动结束时重复 WINCH
+        if same and getattr(self, "_last_sent_pty", None) == (cols, rows):
+            return
+        try:
+            ch.resize_pty(width=self._cols, height=self._rows)
+            self._last_sent_pty = (cols, rows)
+        except Exception:
+            pass
 
     def _run(self) -> None:
         while self._running:

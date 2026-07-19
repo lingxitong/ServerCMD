@@ -124,6 +124,7 @@ class SessionPage(QWidget):
 
     def _on_connected(self) -> None:
         self.terminal.set_connected(True)
+        self.terminal.flush_pty_size()
         self.terminal.setFocus()
 
     def _on_disconnected(self) -> None:

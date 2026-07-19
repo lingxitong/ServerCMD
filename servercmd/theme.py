@@ -975,9 +975,20 @@ def build_stylesheet(theme: Theme, font_size: int = 12) -> str:
     }}
     QSplitter::handle {{
         background-color: {c["border"]};
-        width: {2 if theme.glass else max(2, bw)}px;
-        height: {2 if theme.glass else max(2, bw)}px;
+        width: 6px;
+        height: 6px;
         border-radius: {r_sm}px;
+        margin: 1px;
+    }}
+    QSplitter#MainSplitter::handle, QSplitter#SessionSplitter::handle {{
+        background-color: {c.get("border_light", c["border"])};
+        width: 8px;
+        height: 8px;
+        border-radius: {r_sm}px;
+        margin: 2px;
+    }}
+    QSplitter#MainSplitter::handle:hover, QSplitter#SessionSplitter::handle:hover {{
+        background-color: {c["accent"]};
     }}
     QTreeWidget, QListWidget, QTableWidget {{
         background-color: {list_bg};

@@ -73,6 +73,15 @@ class TerminalWidget(QWidget):
         self._refresh.timeout.connect(self._maybe_update)
         self._refresh.start()
 
+        # 拖动窗口/分屏时会连续触发 resize；本地网格可即时更新，
+        # 远端 PTY 必须防抖，否则 bash 会对每次 SIGWINCH 重绘 prompt 刷屏。
+        self._pending_pty: tuple[int, int] | None = None
+        self._last_pty: tuple[int, int] | None = None
+        self._pty_timer = QTimer(self)
+        self._pty_timer.setSingleShot(True)
+        self._pty_timer.setInterval(120)
+        self._pty_timer.timeout.connect(self._emit_pty_size)
+
     def focusNextPrevChild(self, _next: bool) -> bool:
         """阻止 Tab/Shift+Tab 切换窗口焦点，交给远程 shell 做补全。"""
         return False
@@ -168,7 +177,21 @@ class TerminalWidget(QWidget):
         if cols != self._cols or rows != self._rows:
             self._cols, self._rows = cols, rows
             self._screen.resize(rows, cols)
-            self.size_changed.emit(cols, rows)
+            self._pending_pty = (cols, rows)
+            self._pty_timer.start()
+
+    def _emit_pty_size(self) -> None:
+        size = self._pending_pty or (self._cols, self._rows)
+        if size == self._last_pty:
+            return
+        self._last_pty = size
+        self.size_changed.emit(size[0], size[1])
+
+    def flush_pty_size(self) -> None:
+        """连接建立后立刻同步一次最终尺寸。"""
+        self._pty_timer.stop()
+        self._pending_pty = (self._cols, self._rows)
+        self._emit_pty_size()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

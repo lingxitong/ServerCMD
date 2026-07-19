@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QMouseEvent
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -38,6 +38,8 @@ from servercmd.window_chrome import (
     RoundedShell,
     TitleBar,
     apply_dwm_rounded_corners,
+    install_edge_grips,
+    layout_edge_grips,
     rounded_mask,
 )
 from servercmd.sound import get_sound_engine
@@ -69,12 +71,20 @@ class MainWindow(QMainWindow):
         self.xfer_manager = TransferSessionManager(self)
         self._trust_signal.connect(self._on_trust_request)
         self._resizer = EdgeResizer(self)
+        self._edge_grips: list = []
         self._shell_radius = 16
 
-        # 无边框 + 透明，由圆角壳绘制整体外形
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        # 无边框 + 透明；保留系统最小化/最大化提示，避免托盘化失败
+        self.setWindowFlags(
+            Qt.WindowType.Window
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinimizeButtonHint
+            | Qt.WindowType.WindowMaximizeButtonHint
+        )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setMinimumSize(880, 520)
+        self.setMouseTracking(True)
 
         apply_theme(self.settings.theme, self.settings.font_size)
         self.resize(self.settings.window_width, self.settings.window_height)
@@ -99,10 +109,13 @@ class MainWindow(QMainWindow):
         shell_layout = self.shell.content_layout()
 
         self.title_bar = TitleBar(__app_name__)
-        self.title_bar.minimize_requested.connect(self.showMinimized)
+        self.title_bar.minimize_requested.connect(self._minimize_window)
         self.title_bar.maximize_requested.connect(self._toggle_max_restore)
         self.title_bar.close_requested.connect(self.close)
         shell_layout.addWidget(self.title_bar)
+
+        # 边缘抓手叠在最上层，提供双向箭头光标与可靠拖拽缩放
+        self._edge_grips = install_edge_grips(host, self._resizer)
 
         # 禁用 QMainWindow 自带菜单栏，避免和顶栏叠两层
         stock_mb = self.menuBar()
@@ -850,16 +863,20 @@ class MainWindow(QMainWindow):
             "支持标签切换 / 分屏平铺多开、Tab 补全、文件传输。",
         )
 
+    def _minimize_window(self) -> None:
+        # 无边框窗口在部分 Windows 主题下 showMinimized 会失效，改用状态位
+        self.setWindowState(self.windowState() | Qt.WindowState.WindowMinimized)
+
     def _toggle_max_restore(self) -> None:
         if self.isMaximized():
             self.showNormal()
         else:
             self.showMaximized()
-        self._apply_theme_ui(current_theme())
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._apply_window_mask()
+        self._sync_edge_grips()
         try:
             # 由我们自己 mask 圆角，关闭 DWM 额外圆角以免叠出白角
             hwnd = int(self.winId())
@@ -870,6 +887,7 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._apply_window_mask()
+        self._sync_edge_grips()
 
     def changeEvent(self, event) -> None:
         from PySide6.QtCore import QEvent
@@ -878,24 +896,13 @@ class MainWindow(QMainWindow):
         if event.type() == QEvent.Type.WindowStateChange:
             self.title_bar.btn_max.setText("❐" if self.isMaximized() else "□")
             self._apply_theme_ui(current_theme())
+            self._sync_edge_grips()
 
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and self._resizer.begin(event.position().toPoint()):
-            event.accept()
+    def _sync_edge_grips(self) -> None:
+        host = self.centralWidget()
+        if host is None:
             return
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        if event.buttons() & Qt.MouseButton.LeftButton and self._resizer._mode:
-            self._resizer.drag(event.globalPosition().toPoint())
-            event.accept()
-            return
-        self._resizer.update_cursor(event.position().toPoint())
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        self._resizer.end()
-        super().mouseReleaseEvent(event)
+        layout_edge_grips(host, self._edge_grips, enabled=not self.isMaximized())
 
     def closeEvent(self, event) -> None:
         self._persist_settings()

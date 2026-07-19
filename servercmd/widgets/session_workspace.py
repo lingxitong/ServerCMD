@@ -164,6 +164,7 @@ class SessionPane(QFrame):
 
     clicked = Signal(object)  # SessionPane
     close_requested = Signal(object)  # SessionPage | None
+    maximize_requested = Signal(object)  # SessionPane
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -171,6 +172,7 @@ class SessionPane(QFrame):
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.page: SessionPage | None = None
         self._active = False
+        self._maximized = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -180,11 +182,16 @@ class SessionPane(QFrame):
         header.setContentsMargins(6, 3, 4, 3)
         self.title = QLabel("空窗格")
         self.title.setObjectName("PaneTitle")
+        self.btn_max = QPushButton("□")
+        self.btn_max.setFixedSize(22, 22)
+        self.btn_max.setToolTip("最大化此窗格")
+        self.btn_max.clicked.connect(self._on_maximize)
         self.btn_close = QPushButton("×")
         self.btn_close.setFixedSize(22, 22)
         self.btn_close.setToolTip("关闭此会话")
         self.btn_close.clicked.connect(self._on_close)
         header.addWidget(self.title, 1)
+        header.addWidget(self.btn_max)
         header.addWidget(self.btn_close)
         root.addLayout(header)
 
@@ -264,8 +271,16 @@ class SessionPane(QFrame):
         }.get(page.ssh.status.value, "")
         return f"{page.title()} [{badge}]" if badge else page.title()
 
+    def set_maximized_look(self, maximized: bool) -> None:
+        self._maximized = maximized
+        self.btn_max.setText("❐" if maximized else "□")
+        self.btn_max.setToolTip("还原窗格" if maximized else "最大化此窗格")
+
     def _on_close(self) -> None:
         self.close_requested.emit(self.page)
+
+    def _on_maximize(self) -> None:
+        self.maximize_requested.emit(self)
 
 
 class SessionWorkspace(QWidget):
@@ -286,6 +301,7 @@ class SessionWorkspace(QWidget):
         self._mode = MODE_SINGLE
         self._panes: list[SessionPane] = []
         self._active_pane: SessionPane | None = None
+        self._pane_focus: SessionPane | None = None
         self._building = False
         self.auto_split_on_multi = True
 
@@ -461,13 +477,23 @@ class SessionWorkspace(QWidget):
                 w.deleteLater()
         self._panes.clear()
         self._active_pane = None
+        self._pane_focus = None
 
     def _make_pane(self) -> SessionPane:
         pane = SessionPane()
         pane.clicked.connect(self._on_pane_clicked)
         pane.close_requested.connect(self._on_pane_close)
+        pane.maximize_requested.connect(self._on_pane_maximize)
         self._panes.append(pane)
         return pane
+
+    @staticmethod
+    def _configure_splitter(split: QSplitter) -> QSplitter:
+        split.setObjectName("SessionSplitter")
+        split.setHandleWidth(10)
+        split.setChildrenCollapsible(False)
+        split.setOpaqueResize(True)
+        return split
 
     def _rebuild_layout(self) -> None:
         if self._building:
@@ -475,6 +501,7 @@ class SessionWorkspace(QWidget):
         self._building = True
         try:
             current = self.current_page()
+            self._pane_focus = None
             self._detach_all_pages()
 
             n = len(self._pages)
@@ -482,6 +509,7 @@ class SessionWorkspace(QWidget):
 
             if mode == MODE_SINGLE or n <= 1:
                 pane = self._make_pane()
+                pane.btn_max.hide()
                 self.content_layout.addWidget(pane)
                 if self._pages:
                     target = current if current in self._pages else self._pages[-1]
@@ -492,7 +520,7 @@ class SessionWorkspace(QWidget):
                     self._set_active_pane(pane)
 
             elif mode == MODE_H2:
-                split = QSplitter(Qt.Orientation.Horizontal)
+                split = self._configure_splitter(QSplitter(Qt.Orientation.Horizontal))
                 p1, p2 = self._make_pane(), self._make_pane()
                 split.addWidget(p1)
                 split.addWidget(p2)
@@ -501,7 +529,7 @@ class SessionWorkspace(QWidget):
                 self._fill_panes(current)
 
             elif mode == MODE_V2:
-                split = QSplitter(Qt.Orientation.Vertical)
+                split = self._configure_splitter(QSplitter(Qt.Orientation.Vertical))
                 p1, p2 = self._make_pane(), self._make_pane()
                 split.addWidget(p1)
                 split.addWidget(p2)
@@ -510,30 +538,52 @@ class SessionWorkspace(QWidget):
                 self._fill_panes(current)
 
             elif mode == MODE_GRID4:
-                grid = QWidget()
-                gl = QGridLayout(grid)
-                gl.setContentsMargins(0, 0, 0, 0)
-                gl.setSpacing(2)
-                for r, c in ((0, 0), (0, 1), (1, 0), (1, 1)):
-                    gl.addWidget(self._make_pane(), r, c)
-                self.content_layout.addWidget(grid)
+                outer = self._configure_splitter(QSplitter(Qt.Orientation.Vertical))
+                top = self._configure_splitter(QSplitter(Qt.Orientation.Horizontal))
+                bottom = self._configure_splitter(QSplitter(Qt.Orientation.Horizontal))
+                p1, p2 = self._make_pane(), self._make_pane()
+                p3, p4 = self._make_pane(), self._make_pane()
+                top.addWidget(p1)
+                top.addWidget(p2)
+                bottom.addWidget(p3)
+                bottom.addWidget(p4)
+                top.setSizes([500, 500])
+                bottom.setSizes([500, 500])
+                outer.addWidget(top)
+                outer.addWidget(bottom)
+                outer.setSizes([500, 500])
+                self.content_layout.addWidget(outer)
                 self._fill_panes(current)
 
             else:  # MODE_TILE
-                cols = 1 if n <= 1 else (2 if n <= 4 else 3)
-                rows = max(1, (n + cols - 1) // cols)
-                grid = QWidget()
-                gl = QGridLayout(grid)
-                gl.setContentsMargins(0, 0, 0, 0)
-                gl.setSpacing(2)
-                for i in range(max(n, 1)):
-                    gl.addWidget(self._make_pane(), i // cols, i % cols)
-                # 占位保证网格不塌
-                for i in range(rows * cols):
-                    if i >= len(self._panes):
-                        break
-                self.content_layout.addWidget(grid)
-                self._fill_panes(current, fill_all=True)
+                if n <= 4:
+                    outer = self._configure_splitter(QSplitter(Qt.Orientation.Vertical))
+                    top = self._configure_splitter(QSplitter(Qt.Orientation.Horizontal))
+                    bottom = self._configure_splitter(QSplitter(Qt.Orientation.Horizontal))
+                    panes = [self._make_pane() for _ in range(max(n, 1))]
+                    while len(panes) < 4:
+                        panes.append(self._make_pane())
+                    top.addWidget(panes[0])
+                    top.addWidget(panes[1])
+                    bottom.addWidget(panes[2])
+                    bottom.addWidget(panes[3])
+                    top.setSizes([500, 500])
+                    bottom.setSizes([500, 500])
+                    outer.addWidget(top)
+                    outer.addWidget(bottom)
+                    outer.setSizes([500, 500])
+                    self.content_layout.addWidget(outer)
+                    self._fill_panes(current, fill_all=True)
+                else:
+                    cols = 3
+                    grid = QWidget()
+                    gl = QGridLayout(grid)
+                    gl.setContentsMargins(0, 0, 0, 0)
+                    gl.setSpacing(6)
+                    for i in range(n):
+                        gl.addWidget(self._make_pane(), i // cols, i % cols)
+                    self.content_layout.addWidget(grid)
+                    self._fill_panes(current, fill_all=True)
 
             for page in self._pages:
                 if page.parent() is None:
@@ -542,6 +592,25 @@ class SessionWorkspace(QWidget):
                     page.setParent(self)
         finally:
             self._building = False
+
+    def _on_pane_maximize(self, pane: SessionPane) -> None:
+        if self._mode == MODE_SINGLE or len(self._panes) <= 1:
+            return
+        if self._pane_focus is pane:
+            self._pane_focus = None
+            for p in self._panes:
+                p.show()
+                p.set_maximized_look(False)
+        else:
+            self._pane_focus = pane
+            for p in self._panes:
+                if p is pane:
+                    p.show()
+                    p.set_maximized_look(True)
+                else:
+                    p.hide()
+                    p.set_maximized_look(False)
+            self._set_active_pane(pane)
 
     def _fill_panes(self, preferred: SessionPage | None, fill_all: bool = False) -> None:
         if not self._panes:
