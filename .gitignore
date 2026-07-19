@@ -5,7 +5,7 @@ venv/
 *.egg-info/
 dist/
 build/
-release/
+# Keep packaged installers in release/ for end-user download
 .idea/
 .vscode/
 data/
