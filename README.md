@@ -7,24 +7,24 @@ Windows desktop SSH / SFTP client with a CMD-inspired UI for managing multiple s
 
 ---
 
-## Download / 下载安装（普通用户）
+## Download (end users)
 
-不需要安装 Python。Windows 10 / 11 直接下载安装即可：
+No Python required. Download and install on Windows 10 / 11:
 
-| 文件 | 说明 |
-|------|------|
-| [**ServerCMD-Setup-0.1.0.exe**](https://github.com/lingxitong/ServerCMD/raw/main/release/ServerCMD-Setup-0.1.0.exe) | **推荐**：安装版，双击安装后开始菜单启动 |
-| [ServerCMD-Portable-0.1.0.zip](https://github.com/lingxitong/ServerCMD/raw/main/release/ServerCMD-Portable-0.1.0.zip) | 绿色版：解压后运行 `ServerCMD.exe` |
+| File | Description |
+|------|-------------|
+| [**ServerCMD-Setup-0.1.0.exe**](https://github.com/lingxitong/ServerCMD/raw/main/release/ServerCMD-Setup-0.1.0.exe) | **Recommended** installer. Run it, then launch from the Start menu. |
+| [ServerCMD-Portable-0.1.0.zip](https://github.com/lingxitong/ServerCMD/raw/main/release/ServerCMD-Portable-0.1.0.zip) | Portable build. Extract and run `ServerCMD.exe`. |
 
-### 使用步骤
+### Quick start
 
-1. 点击上表下载 **Setup** 安装包  
-2. 双击 `ServerCMD-Setup-0.1.0.exe` 完成安装  
-3. 从开始菜单打开 **ServerCMD**，添加服务器后即可 SSH / 传文件  
+1. Download the **Setup** installer above.
+2. Double-click `ServerCMD-Setup-0.1.0.exe` and finish the wizard.
+3. Open **ServerCMD** from the Start menu, add a server, then use SSH / file transfer.
 
-> 若 Windows 弹出「未知发布者 / SmartScreen」提示：选择「更多信息」→「仍要运行」（应用未做代码签名时常见）。
+> If Windows SmartScreen shows “Unknown publisher”: choose **More info** → **Run anyway** (common for unsigned apps).
 
-安装包**不包含**任何服务器账号密码。用户数据保存在：`%APPDATA%\ServerCMD\`
+The package does **not** include any server credentials. User data is stored in `%APPDATA%\ServerCMD\`.
 
 ---
 
