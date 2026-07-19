@@ -33,7 +33,13 @@ from servercmd.models import AuthType, ConnStatus, ServerProfile
 from servercmd.settings import load_settings, save_settings
 from servercmd.storage import export_servers, import_servers, load_servers, save_servers
 from servercmd.theme import Theme, apply_theme, current_theme, theme_list
-from servercmd.window_chrome import EdgeResizer, RoundedShell, TitleBar, apply_dwm_rounded_corners
+from servercmd.window_chrome import (
+    EdgeResizer,
+    RoundedShell,
+    TitleBar,
+    apply_dwm_rounded_corners,
+    rounded_mask,
+)
 from servercmd.sound import get_sound_engine
 from servercmd.transfer_session import TransferSessionManager
 from servercmd.widgets.server_dialog import ServerDialog
@@ -63,6 +69,7 @@ class MainWindow(QMainWindow):
         self.xfer_manager = TransferSessionManager(self)
         self._trust_signal.connect(self._on_trust_request)
         self._resizer = EdgeResizer(self)
+        self._shell_radius = 16
 
         # 无边框 + 透明，由圆角壳绘制整体外形
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
@@ -97,10 +104,11 @@ class MainWindow(QMainWindow):
         self.title_bar.close_requested.connect(self.close)
         shell_layout.addWidget(self.title_bar)
 
-        # 菜单栏放进圆角壳内
-        mb = self.menuBar()
-        mb.setNativeMenuBar(False)
-        shell_layout.addWidget(mb)
+        # 禁用 QMainWindow 自带菜单栏，避免和顶栏叠两层
+        stock_mb = self.menuBar()
+        stock_mb.clear()
+        stock_mb.hide()
+        stock_mb.setFixedHeight(0)
 
         body = QWidget()
         body.setObjectName("AppBody")
@@ -196,7 +204,7 @@ class MainWindow(QMainWindow):
         self.tabs.mode_changed.connect(self._on_view_mode_changed)
 
     def _build_menu(self) -> None:
-        mb = self.menuBar()
+        mb = self.title_bar.menu_bar
 
         m_file = mb.addMenu("文件")
         act_add = QAction("新建服务器…", self)
@@ -404,7 +412,7 @@ class MainWindow(QMainWindow):
     def _apply_theme_ui(self, theme: Theme) -> None:
         title = f"{__app_name__}{theme.window_suffix}"
         self.setWindowTitle(title)
-        self.title_bar.set_title(title)
+        self.title_bar.set_title(__app_name__)
         # 整体外壳圆角：略大于控件圆角；玻璃风更大更圆
         if self.isMaximized():
             shell_r = 0
@@ -412,7 +420,9 @@ class MainWindow(QMainWindow):
             shell_r = max(18, int(theme.radius) + 8)
         else:
             shell_r = max(12, int(theme.radius) + 6)
+        self._shell_radius = shell_r
         self.shell.set_shell_radius(shell_r)
+        self._apply_window_mask()
         pad = 14 if theme.glass else 10
         gap = 14 if theme.glass else 10
         self._body_layout.setContentsMargins(pad, pad - 2, pad, pad - 2)
@@ -426,6 +436,14 @@ class MainWindow(QMainWindow):
             f"{prefix}{__app_name__} v{__version__}  |  风格: {theme.name}  |  Tab=补全",
             4000,
         )
+
+    def _apply_window_mask(self) -> None:
+        """整窗圆角裁剪，避免四角露出白边。"""
+        r = getattr(self, "_shell_radius", 16)
+        if self.isMaximized() or r <= 0:
+            self.clearMask()
+            return
+        self.setMask(rounded_mask(self.width(), self.height(), r))
 
     def _nudge_font(self, delta: int) -> None:
         self.settings.font_size = max(10, min(28, self.settings.font_size + delta))
@@ -841,21 +859,25 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._apply_window_mask()
         try:
+            # 由我们自己 mask 圆角，关闭 DWM 额外圆角以免叠出白角
             hwnd = int(self.winId())
-            apply_dwm_rounded_corners(hwnd)
+            apply_dwm_rounded_corners(hwnd, enable=False)
         except Exception:
             pass
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._apply_window_mask()
 
     def changeEvent(self, event) -> None:
         from PySide6.QtCore import QEvent
 
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
-            theme = current_theme()
-            shell_r = 0 if self.isMaximized() else max(12, int(theme.radius) + 6)
-            self.shell.set_shell_radius(shell_r)
             self.title_bar.btn_max.setText("❐" if self.isMaximized() else "□")
+            self._apply_theme_ui(current_theme())
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._resizer.begin(event.position().toPoint()):

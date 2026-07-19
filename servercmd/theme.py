@@ -341,6 +341,366 @@ THEMES: dict[str, Theme] = {
             "btn_lo": "#B7CBDD",
         },
     ),
+    # —— 新增 10 种：参考 Linear / Vercel / Nord / SaaS Dashboard 等主流产品向配色 ——
+    "carbon": Theme(
+        id="carbon",
+        name="碳黑青焰",
+        glass=True,
+        border_width=1,
+        radius=12,
+        panel_title="Servers",
+        sftp_title="Transfer",
+        tip_text="[ ] idle  [*] live  [~] …  [!] err",
+        idle_lines=("No active session", "Connect a host from the left"),
+        colors={
+            "bg": "#18181B",
+            "bg_deep": "#09090B",
+            "bg_panel": "#27272A",
+            "bg_alt": "#3F3F46",
+            "bg_glass": "#1F1F23",
+            "fg": "#FAFAFA",
+            "fg_dim": "#A1A1AA",
+            "accent": "#22D3EE",
+            "accent_hot": "#67E8F9",
+            "accent_cyan": "#2DD4BF",
+            "border": "#3F3F46",
+            "border_light": "#52525B",
+            "border_dark": "#09090B",
+            "select": "#164E63",
+            "error": "#F87171",
+            "warn": "#FBBF24",
+            "tab_active": "#18181B",
+            "tab_inactive": "#27272A",
+            "menu_bg": "#27272A",
+            "menu_fg": "#FAFAFA",
+            "btn_face": "#3F3F46",
+            "btn_hi": "#52525B",
+            "btn_lo": "#18181B",
+            "shell_hi": "#27272A",
+            "shell_lo": "#09090B",
+        },
+    ),
+    "nord": Theme(
+        id="nord",
+        name="极光北境",
+        border_width=1,
+        radius=10,
+        panel_title="主机",
+        sftp_title="传输",
+        tip_text="[ ] 闲  [*] 通  [~] 中  [!] 错",
+        idle_lines=("北极上空无信号", "从左侧连接一台服务器"),
+        colors={
+            "bg": "#2E3440",
+            "bg_deep": "#242933",
+            "bg_panel": "#3B4252",
+            "bg_alt": "#434C5E",
+            "fg": "#ECEFF4",
+            "fg_dim": "#D8DEE9",
+            "accent": "#88C0D0",
+            "accent_hot": "#8FBCBB",
+            "accent_cyan": "#81A1C1",
+            "border": "#4C566A",
+            "border_light": "#D8DEE9",
+            "border_dark": "#242933",
+            "select": "#5E81AC",
+            "error": "#BF616A",
+            "warn": "#EBCB8B",
+            "tab_active": "#2E3440",
+            "tab_inactive": "#3B4252",
+            "menu_bg": "#3B4252",
+            "menu_fg": "#ECEFF4",
+            "btn_face": "#434C5E",
+            "btn_hi": "#4C566A",
+            "btn_lo": "#242933",
+        },
+    ),
+    "ocean": Theme(
+        id="ocean",
+        name="深海仪表",
+        glass=True,
+        border_width=1,
+        radius=12,
+        panel_title="舰队",
+        sftp_title="货舱",
+        tip_text="[ ] 锚泊  [*] 在航  [~] 靠泊  [!] 告警",
+        idle_lines=("海面上没有会话", "选择左侧主机出航"),
+        colors={
+            "bg": "#0C1E35",
+            "bg_deep": "#071525",
+            "bg_panel": "#1A2942",
+            "bg_alt": "#243552",
+            "bg_glass": "#152338",
+            "fg": "#E0F2FE",
+            "fg_dim": "#7DD3FC",
+            "accent": "#38BDF8",
+            "accent_hot": "#7DD3FC",
+            "accent_cyan": "#34D399",
+            "border": "#1E3A5F",
+            "border_light": "#2A4A73",
+            "border_dark": "#06101C",
+            "select": "#0C4A6E",
+            "error": "#F87171",
+            "warn": "#FBBF24",
+            "tab_active": "#0C1E35",
+            "tab_inactive": "#1A2942",
+            "menu_bg": "#1A2942",
+            "menu_fg": "#E0F2FE",
+            "btn_face": "#243552",
+            "btn_hi": "#2A4A73",
+            "btn_lo": "#071525",
+            "shell_hi": "#1A2942",
+            "shell_lo": "#071525",
+        },
+    ),
+    "graphite": Theme(
+        id="graphite",
+        name="石墨极简",
+        border_width=1,
+        radius=8,
+        panel_title="Hosts",
+        sftp_title="Files",
+        tip_text="[ ]  [∗]  [~]  [!]",
+        idle_lines=("—", "Pick a server to begin"),
+        colors={
+            "bg": "#111111",
+            "bg_deep": "#0A0A0A",
+            "bg_panel": "#1A1A1A",
+            "bg_alt": "#262626",
+            "fg": "#F5F5F5",
+            "fg_dim": "#A3A3A3",
+            "accent": "#FAFAFA",
+            "accent_hot": "#FFFFFF",
+            "accent_cyan": "#D4D4D4",
+            "border": "#2A2A2A",
+            "border_light": "#404040",
+            "border_dark": "#000000",
+            "select": "#333333",
+            "error": "#EF4444",
+            "warn": "#EAB308",
+            "tab_active": "#111111",
+            "tab_inactive": "#1A1A1A",
+            "menu_bg": "#1A1A1A",
+            "menu_fg": "#F5F5F5",
+            "btn_face": "#262626",
+            "btn_hi": "#404040",
+            "btn_lo": "#0A0A0A",
+        },
+    ),
+    "sunset": Theme(
+        id="sunset",
+        name="暮橙仪表",
+        glass=True,
+        border_width=1,
+        radius=12,
+        panel_title="节点",
+        sftp_title="投递",
+        tip_text="[ ] 待命  [*] 在线  [~] 握手  [!] 故障",
+        idle_lines=("黄昏未连线", "从左侧点亮一台主机"),
+        colors={
+            "bg": "#1C1917",
+            "bg_deep": "#0C0A09",
+            "bg_panel": "#292524",
+            "bg_alt": "#44403C",
+            "bg_glass": "#221F1C",
+            "fg": "#FAFAF9",
+            "fg_dim": "#A8A29E",
+            "accent": "#F59E0B",
+            "accent_hot": "#FBBF24",
+            "accent_cyan": "#FB923C",
+            "border": "#44403C",
+            "border_light": "#57534E",
+            "border_dark": "#0C0A09",
+            "select": "#78350F",
+            "error": "#F87171",
+            "warn": "#FBBF24",
+            "tab_active": "#1C1917",
+            "tab_inactive": "#292524",
+            "menu_bg": "#292524",
+            "menu_fg": "#FAFAF9",
+            "btn_face": "#44403C",
+            "btn_hi": "#57534E",
+            "btn_lo": "#0C0A09",
+            "shell_hi": "#292524",
+            "shell_lo": "#0C0A09",
+        },
+    ),
+    "forest": Theme(
+        id="forest",
+        name="林夜翡翠",
+        border_width=1,
+        radius=10,
+        panel_title="林地",
+        sftp_title="运货",
+        tip_text="[ ] 眠  [*] 醒  [~] 雾  [!] 警",
+        idle_lines=("林中静悄悄", "连接左侧服务器开始工作"),
+        colors={
+            "bg": "#0F1F14",
+            "bg_deep": "#0A140D",
+            "bg_panel": "#1A2E1F",
+            "bg_alt": "#243D2A",
+            "fg": "#ECFDF5",
+            "fg_dim": "#6EE7B7",
+            "accent": "#34D399",
+            "accent_hot": "#6EE7B7",
+            "accent_cyan": "#A3E635",
+            "border": "#1F3D28",
+            "border_light": "#2D5A3A",
+            "border_dark": "#071009",
+            "select": "#065F46",
+            "error": "#F87171",
+            "warn": "#FDE047",
+            "tab_active": "#0F1F14",
+            "tab_inactive": "#1A2E1F",
+            "menu_bg": "#1A2E1F",
+            "menu_fg": "#ECFDF5",
+            "btn_face": "#243D2A",
+            "btn_hi": "#2D5A3A",
+            "btn_lo": "#0A140D",
+        },
+    ),
+    "paper": Theme(
+        id="paper",
+        name="纸白工坊",
+        light=True,
+        border_width=1,
+        radius=10,
+        panel_title="服务器",
+        sftp_title="文件",
+        tip_text="[ ] 未连  [*] 已连  [~] 中  [!] 错",
+        idle_lines=("空白页", "从左侧选择服务器开始书写"),
+        colors={
+            "bg": "#F8FAFC",
+            "bg_deep": "#FFFFFF",
+            "bg_panel": "#F1F5F9",
+            "bg_alt": "#E2E8F0",
+            "fg": "#0F172A",
+            "fg_dim": "#64748B",
+            "accent": "#0EA5E9",
+            "accent_hot": "#0284C7",
+            "accent_cyan": "#06B6D4",
+            "border": "#CBD5E1",
+            "border_light": "#E2E8F0",
+            "border_dark": "#94A3B8",
+            "select": "#E0F2FE",
+            "error": "#DC2626",
+            "warn": "#D97706",
+            "tab_active": "#FFFFFF",
+            "tab_inactive": "#F1F5F9",
+            "menu_bg": "#FFFFFF",
+            "menu_fg": "#0F172A",
+            "btn_face": "#FFFFFF",
+            "btn_hi": "#F8FAFC",
+            "btn_lo": "#CBD5E1",
+        },
+    ),
+    "matcha": Theme(
+        id="matcha",
+        name="抹茶清风",
+        light=True,
+        border_width=1,
+        radius=14,
+        panel_title="主机",
+        sftp_title="传送",
+        tip_text="[ ] 静  [*] 通  [~] 雾  [!] 异",
+        idle_lines=("茶烟未起", "左侧点选服务器即可开席"),
+        colors={
+            "bg": "#F3F7F0",
+            "bg_deep": "#FCFFFB",
+            "bg_panel": "#E7F0E3",
+            "bg_alt": "#D5E5CF",
+            "fg": "#1A2E1A",
+            "fg_dim": "#5C7356",
+            "accent": "#3F7D4E",
+            "accent_hot": "#2F6B3D",
+            "accent_cyan": "#4A9B6A",
+            "border": "#C5D6BE",
+            "border_light": "#DCE8D6",
+            "border_dark": "#A8BFA0",
+            "select": "#D8EDD4",
+            "error": "#C23B3B",
+            "warn": "#B8860B",
+            "tab_active": "#FCFFFB",
+            "tab_inactive": "#E7F0E3",
+            "menu_bg": "#FCFFFB",
+            "menu_fg": "#1A2E1A",
+            "btn_face": "#FCFFFB",
+            "btn_hi": "#F3F7F0",
+            "btn_lo": "#C5D6BE",
+        },
+    ),
+    "azure": Theme(
+        id="azure",
+        name="晴空云台",
+        light=True,
+        border_width=1,
+        radius=14,
+        panel_title="云主机",
+        sftp_title="对象存储",
+        tip_text="[ ] 离线  [*] 在线  [~] 同步  [!] 异常",
+        idle_lines=("天空很干净", "连接左侧实例开始操作"),
+        colors={
+            "bg": "#F0F7FF",
+            "bg_deep": "#FFFFFF",
+            "bg_panel": "#E4EFFC",
+            "bg_alt": "#D0E2F8",
+            "fg": "#0B1F33",
+            "fg_dim": "#5A7A96",
+            "accent": "#2563EB",
+            "accent_hot": "#1D4ED8",
+            "accent_cyan": "#0891B2",
+            "border": "#BFD3EA",
+            "border_light": "#D9E6F5",
+            "border_dark": "#9BB6D1",
+            "select": "#DBEAFE",
+            "error": "#E11D48",
+            "warn": "#EA580C",
+            "tab_active": "#FFFFFF",
+            "tab_inactive": "#E4EFFC",
+            "menu_bg": "#FFFFFF",
+            "menu_fg": "#0B1F33",
+            "btn_face": "#FFFFFF",
+            "btn_hi": "#F0F7FF",
+            "btn_lo": "#BFD3EA",
+        },
+    ),
+    "copper": Theme(
+        id="copper",
+        name="铜锈工坊",
+        glass=True,
+        border_width=1,
+        radius=10,
+        panel_title="机架",
+        sftp_title="装卸",
+        tip_text="[ ] 冷  [*] 热  [~] 暖  [!] 熔",
+        idle_lines=("工坊未开工", "左侧点选主机点火"),
+        colors={
+            "bg": "#1A1410",
+            "bg_deep": "#100C09",
+            "bg_panel": "#2A211A",
+            "bg_alt": "#3D3228",
+            "bg_glass": "#221A14",
+            "fg": "#F5EDE4",
+            "fg_dim": "#B8A090",
+            "accent": "#D97757",
+            "accent_hot": "#E8A07A",
+            "accent_cyan": "#C4A484",
+            "border": "#4A3B2F",
+            "border_light": "#6B5444",
+            "border_dark": "#0C0907",
+            "select": "#5C3A28",
+            "error": "#E85D5D",
+            "warn": "#E8B84A",
+            "tab_active": "#1A1410",
+            "tab_inactive": "#2A211A",
+            "menu_bg": "#2A211A",
+            "menu_fg": "#F5EDE4",
+            "btn_face": "#3D3228",
+            "btn_hi": "#6B5444",
+            "btn_lo": "#100C09",
+            "shell_hi": "#2A211A",
+            "shell_lo": "#100C09",
+        },
+    ),
 }
 
 
@@ -514,6 +874,9 @@ def build_stylesheet(theme: Theme, font_size: int = 12) -> str:
     QWidget#WindowHost, QWidget#RoundedShell, QWidget#AppBody {{
         background: transparent;
     }}
+    QMainWindow {{
+        background: transparent;
+    }}
     QWidget#TitleBar {{
         background-color: {c["bg_panel"]};
         border-top-left-radius: {r_lg + 4}px;
@@ -522,28 +885,45 @@ def build_stylesheet(theme: Theme, font_size: int = 12) -> str:
     }}
     QLabel#TitleBarLabel {{
         color: {c["accent"]};
-        font-weight: 600;
+        font-weight: 700;
         background: transparent;
-        padding-left: 6px;
-        letter-spacing: 0.5px;
+        padding: 0 8px 0 2px;
+        letter-spacing: 0.4px;
+    }}
+    QMenuBar#AppMenuBar {{
+        background: transparent;
+        color: {menu_fg};
+        border: none;
+        padding: 0;
+        margin: 0;
+    }}
+    QMenuBar#AppMenuBar::item {{
+        background: transparent;
+        padding: 6px 10px;
+        color: {menu_fg};
+        border: 1px solid transparent;
+        border-radius: {r_item}px;
+    }}
+    QMenuBar#AppMenuBar::item:selected {{
+        background: {c["select"]};
+        color: {menu_sel_fg};
+        border: 1px solid {c["border_light"]};
     }}
     QPushButton#TitleBtnMin, QPushButton#TitleBtnMax, QPushButton#TitleBtnClose {{
-        background-color: {c["btn_face"]};
+        background-color: transparent;
         color: {c["fg_dim"]};
-        border: 1px solid {c["border"]};
+        border: none;
         border-radius: {max(r_sm, 8)}px;
         padding: 0;
         min-height: 22px;
     }}
     QPushButton#TitleBtnMin:hover, QPushButton#TitleBtnMax:hover {{
-        border-color: {c["accent"]};
-        color: {c["accent_hot"]};
         background-color: {c["bg_alt"]};
+        color: {c["accent_hot"]};
     }}
     QPushButton#TitleBtnClose:hover {{
         background-color: {c["error"]};
         color: #FFFFFF;
-        border-color: {c["error"]};
     }}
     QFrame#RoundedPanel {{
         background-color: {panel_bg};
@@ -559,23 +939,19 @@ def build_stylesheet(theme: Theme, font_size: int = 12) -> str:
         min-height: 28px;
     }}
     QMenuBar {{
-        background-color: {menu_bg};
+        background-color: transparent;
         color: {menu_fg};
-        border-bottom: {bw}px solid {c["border"]};
-        padding: 4px 10px;
+        border: none;
     }}
     QMenuBar::item {{
         background: transparent;
-        padding: 6px 12px;
+        padding: 6px 10px;
         color: {menu_fg};
-        border: 1px solid transparent;
         border-radius: {r_item}px;
     }}
     QMenuBar::item:selected {{
         background: {c["select"]};
         color: {menu_sel_fg};
-        border: 1px solid {c["border_light"]};
-        border-radius: {r_item}px;
     }}
     QMenu {{
         background-color: {menu_bg};

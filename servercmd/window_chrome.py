@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from ctypes import byref, c_int, sizeof, windll
 
-from PySide6.QtCore import QPoint, QRect, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QLinearGradient,
@@ -18,6 +18,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QMenuBar,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -28,13 +29,14 @@ from servercmd.theme import current_theme
 
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWCP_ROUND = 2
+DWMWCP_DONOTROUND = 1
 
 
-def apply_dwm_rounded_corners(hwnd: int) -> bool:
+def apply_dwm_rounded_corners(hwnd: int, enable: bool = True) -> bool:
     if sys.platform != "win32" or not hwnd:
         return False
     try:
-        value = c_int(DWMWCP_ROUND)
+        value = c_int(DWMWCP_ROUND if enable else DWMWCP_DONOTROUND)
         hr = windll.dwmapi.DwmSetWindowAttribute(
             int(hwnd),
             DWMWA_WINDOW_CORNER_PREFERENCE,
@@ -46,8 +48,16 @@ def apply_dwm_rounded_corners(hwnd: int) -> bool:
         return False
 
 
+def rounded_mask(width: int, height: int, radius: int) -> QRegion:
+    if radius <= 0 or width <= 0 or height <= 0:
+        return QRegion(0, 0, width, height)
+    path = QPainterPath()
+    path.addRoundedRect(0, 0, float(width), float(height), float(radius), float(radius))
+    return QRegion(path.toFillPolygon().toPolygon())
+
+
 class TitleBar(QWidget):
-    """无边框窗口标题栏：拖动 / 最小化 / 最大化 / 关闭。"""
+    """单行顶栏：品牌名 + 菜单 + 窗口按钮（可拖动）。"""
 
     minimize_requested = Signal()
     maximize_requested = Signal()
@@ -56,17 +66,25 @@ class TitleBar(QWidget):
     def __init__(self, title: str = "", parent=None):
         super().__init__(parent)
         self.setObjectName("TitleBar")
-        self.setFixedHeight(38)
+        self.setFixedHeight(40)
         self._drag_pos: QPoint | None = None
 
         root = QHBoxLayout(self)
-        root.setContentsMargins(16, 0, 8, 0)
-        root.setSpacing(6)
+        root.setContentsMargins(12, 0, 6, 0)
+        root.setSpacing(4)
 
         self.title_label = QLabel(title)
         self.title_label.setObjectName("TitleBarLabel")
-        self.title_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.title_label.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
+        # 标签默认会吃掉鼠标；交给父级做拖窗
+        self.title_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
         root.addWidget(self.title_label)
+
+        self.menu_bar = QMenuBar()
+        self.menu_bar.setObjectName("AppMenuBar")
+        self.menu_bar.setNativeMenuBar(False)
+        self.menu_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        root.addWidget(self.menu_bar, 1)
 
         self.btn_min = QPushButton("—")
         self.btn_max = QPushButton("□")
@@ -85,26 +103,89 @@ class TitleBar(QWidget):
         self.btn_max.clicked.connect(self.maximize_requested.emit)
         self.btn_close.clicked.connect(self.close_requested.emit)
 
+        # 子控件上的按下也要能拖窗（否则只有点到空隙才能动）
+        self.title_label.installEventFilter(self)
+        self.menu_bar.installEventFilter(self)
+
     def set_title(self, text: str) -> None:
         self.title_label.setText(text)
 
+    def _is_window_button(self, widget: QObject | None) -> bool:
+        w = widget
+        while w is not None and w is not self:
+            if w in (self.btn_min, self.btn_max, self.btn_close):
+                return True
+            w = w.parent() if isinstance(w, QObject) else None
+        return False
+
+    def _menu_hit(self, menu_local_pos: QPoint) -> bool:
+        return self.menu_bar.actionAt(menu_local_pos) is not None
+
+    def _start_move(self, global_pos: QPoint | None = None) -> None:
+        """开始拖动窗口：优先用 Win32 原生拖，失败再退回手动 move。"""
+        win = self.window()
+        if win is None or win.isMaximized():
+            return
+        if sys.platform == "win32":
+            try:
+                hwnd = int(win.winId())
+                # WM_NCLBUTTONDOWN = 0x00A1, HTCAPTION = 2
+                windll.user32.ReleaseCapture()
+                windll.user32.SendMessageW(hwnd, 0x00A1, 2, 0)
+                return
+            except Exception:
+                pass
+        if global_pos is not None:
+            self._drag_pos = global_pos - win.frameGeometry().topLeft()
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        et = event.type()
+        if obj is self.title_label:
+            if et == QEvent.Type.MouseButtonDblClick and isinstance(event, QMouseEvent):
+                if event.button() == Qt.MouseButton.LeftButton:
+                    self.maximize_requested.emit()
+                    return True
+            if et == QEvent.Type.MouseButtonPress and isinstance(event, QMouseEvent):
+                if event.button() == Qt.MouseButton.LeftButton:
+                    self._start_move(event.globalPosition().toPoint())
+                    return True
+        if obj is self.menu_bar:
+            if et == QEvent.Type.MouseButtonDblClick and isinstance(event, QMouseEvent):
+                if event.button() == Qt.MouseButton.LeftButton and not self._menu_hit(event.position().toPoint()):
+                    self.maximize_requested.emit()
+                    return True
+            if et == QEvent.Type.MouseButtonPress and isinstance(event, QMouseEvent):
+                if event.button() == Qt.MouseButton.LeftButton:
+                    # 点在菜单项上：放行；点在空白处：拖窗
+                    if not self._menu_hit(event.position().toPoint()):
+                        self._start_move(event.globalPosition().toPoint())
+                        return True
+        return super().eventFilter(obj, event)
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
-            win = self.window()
-            self._drag_pos = event.globalPosition().toPoint() - win.frameGeometry().topLeft()
+            child = self.childAt(event.position().toPoint())
+            if self._is_window_button(child):
+                super().mousePressEvent(event)
+                return
+            if child is self.menu_bar and self._menu_hit(self.menu_bar.mapFrom(self, event.position().toPoint())):
+                super().mousePressEvent(event)
+                return
+            self._start_move(event.globalPosition().toPoint())
             event.accept()
-        else:
-            super().mousePressEvent(event)
+            return
+        super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        # 仅作为 Win32 拖窗失败时的后备
         if self._drag_pos is not None and event.buttons() & Qt.MouseButton.LeftButton:
             win = self.window()
-            if win.isMaximized():
+            if win is None or win.isMaximized():
                 return
             win.move(event.globalPosition().toPoint() - self._drag_pos)
             event.accept()
-        else:
-            super().mouseMoveEvent(event)
+            return
+        super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self._drag_pos = None
@@ -112,16 +193,24 @@ class TitleBar(QWidget):
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
-            self.maximize_requested.emit()
+            child = self.childAt(event.position().toPoint())
+            if not self._is_window_button(child):
+                if child is self.menu_bar and self._menu_hit(self.menu_bar.mapFrom(self, event.position().toPoint())):
+                    super().mouseDoubleClickEvent(event)
+                    return
+                self.maximize_requested.emit()
+                event.accept()
+                return
         super().mouseDoubleClickEvent(event)
 
 
 class RoundedShell(QWidget):
-    """圆角外壳：绘制整体圆角背景，并裁剪外轮廓。"""
+    """圆角外壳：绘制整体圆角背景。"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("RoundedShell")
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self._radius = 16
         self._root = QVBoxLayout(self)
         self._root.setContentsMargins(0, 0, 0, 0)
@@ -133,20 +222,6 @@ class RoundedShell(QWidget):
     def set_shell_radius(self, radius: int) -> None:
         self._radius = max(0, int(radius))
         self.update()
-        self._apply_mask()
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        self._apply_mask()
-
-    def _apply_mask(self) -> None:
-        r = self._radius
-        if r <= 0 or self.width() <= 0 or self.height() <= 0:
-            self.clearMask()
-            return
-        path = QPainterPath()
-        path.addRoundedRect(0, 0, float(self.width()), float(self.height()), float(r), float(r))
-        self.setMask(QRegion(path.toFillPolygon().toPolygon()))
 
     def paintEvent(self, _event) -> None:
         theme = current_theme()
@@ -162,13 +237,12 @@ class RoundedShell(QWidget):
             grad.setColorAt(0.45, QColor(c["bg"]))
             grad.setColorAt(1.0, QColor(c.get("shell_lo", c["bg_deep"])))
             painter.fillPath(path, grad)
-            # 内高光描边，做出轻玻璃分层感
             pen = QPen(QColor(c.get("border_light", c["border"])))
             pen.setWidthF(1.0)
             painter.setPen(pen)
             painter.drawPath(path)
             hi = QPainterPath()
-            hi.addRoundedRect(1.5, 1.5, self.width() - 3.0, self.height() - 3.0, float(r - 1), float(r - 1))
+            hi.addRoundedRect(1.5, 1.5, self.width() - 3.0, self.height() - 3.0, float(max(0, r - 1)), float(max(0, r - 1)))
             painter.setPen(QPen(QColor(255, 255, 255, 18)))
             painter.drawPath(hi)
         else:

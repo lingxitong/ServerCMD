@@ -2,7 +2,8 @@
 
 Windows desktop SSH / SFTP client with a CMD-inspired UI for managing multiple servers.
 
-Repository: [lingxitong/ServerCMD](https://github.com/lingxitong/ServerCMD)
+**Author:** [lingxitong](https://github.com/lingxitong)  
+**Repo:** [lingxitong/ServerCMD](https://github.com/lingxitong/ServerCMD)
 
 ## Features
 
@@ -10,8 +11,9 @@ Repository: [lingxitong/ServerCMD](https://github.com/lingxitong/ServerCMD)
 - Multiple SSH sessions (tabs, split views, tile layout)
 - Dual-pane file transfer (local ↔ remote, remote ↔ remote)
 - Resume / skip-existing transfer options
-- Background transfer tasks (close panel without killing the job)
-- Themes: Glass, Pixel, Classic CMD, Matrix, Amber CRT, Slate, Light
+- Background transfer tasks (close the panel without killing the job)
+- Unified title bar (drag to move) with rounded frameless window
+- **18 UI themes** (glass, pixel, CMD, Nord, ocean, matcha, and more)
 - Credentials encrypted locally (not stored in plain text)
 
 ## Requirements
