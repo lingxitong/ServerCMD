@@ -5,6 +5,8 @@ Windows desktop SSH / SFTP client with a CMD-inspired UI for managing multiple s
 **Author:** [lingxitong](https://github.com/lingxitong)  
 **Repo:** [lingxitong/ServerCMD](https://github.com/lingxitong/ServerCMD)
 
+![ServerCMD UI](assets/UI.png)
+
 ---
 
 ## Download (end users)
