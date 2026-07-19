@@ -16,3 +16,8 @@ data/
 .env
 servers.json
 known_hosts
+
+# Local screenshots (may contain server info)
+assets/*.png
+!assets/fonts/
+
